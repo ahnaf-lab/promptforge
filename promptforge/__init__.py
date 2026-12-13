@@ -9,6 +9,12 @@ from promptforge.mutation import (
     reword_instruction,
     swap_few_shot_example,
 )
+from promptforge.optimizer import (
+    Candidate,
+    LineageLog,
+    OptimizationResult,
+    optimize,
+)
 from promptforge.prompt_spec import FewShotExample, PromptSpec
 from promptforge.provider import (
     FakeLLMProvider,
@@ -38,6 +44,10 @@ __all__ = [
     "reorder_clauses",
     "reword_instruction",
     "swap_few_shot_example",
+    "Candidate",
+    "LineageLog",
+    "OptimizationResult",
+    "optimize",
     "FakeLLMProvider",
     "LLMProvider",
     "UnscriptedPromptError",
