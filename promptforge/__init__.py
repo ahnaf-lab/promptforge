@@ -2,6 +2,14 @@
 
 from promptforge.golden import GoldenExample, GoldenSet
 from promptforge.harness import EvalHarness, EvalReport, ExampleResult
+from promptforge.mutation import (
+    MutationError,
+    crossover,
+    reorder_clauses,
+    reword_instruction,
+    swap_few_shot_example,
+)
+from promptforge.prompt_spec import FewShotExample, PromptSpec
 from promptforge.provider import (
     FakeLLMProvider,
     LLMProvider,
@@ -23,6 +31,13 @@ __all__ = [
     "EvalHarness",
     "EvalReport",
     "ExampleResult",
+    "FewShotExample",
+    "PromptSpec",
+    "MutationError",
+    "crossover",
+    "reorder_clauses",
+    "reword_instruction",
+    "swap_few_shot_example",
     "FakeLLMProvider",
     "LLMProvider",
     "UnscriptedPromptError",

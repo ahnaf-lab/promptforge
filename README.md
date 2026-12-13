@@ -6,9 +6,12 @@ of instructions and few-shot examples) to produce a measurably better prompt,
 with a full lineage log of every candidate and its score. Built for
 engineers who need to prove a prompt improved, not just claim it did.
 
-This milestone builds the **eval harness**: the golden-set format, the
-scoring-function interface, and a deterministic fake model provider that
-later milestones (mutation, crossover, lineage logging) will run against.
+This milestone adds the **mutation engine**: a structured prompt
+representation plus template-aware mutators (reorder clauses, swap
+few-shot examples, reword instructions, crossover) that a later milestone's
+local-search optimizer will drive. It builds on the eval harness from
+milestone 1: the golden-set format, the scoring-function interface, and a
+deterministic fake model provider.
 
 ## Install
 
@@ -69,8 +72,63 @@ valid scoring function; `promptforge.scoring` ships `exact_match`,
 `normalized_exact_match`, `contains`, and `token_overlap` as reference
 implementations.
 
+### Mutating a prompt
+
+A plain `PromptTemplate` is just a string, which gives a mutator nothing to
+grab onto. `PromptSpec` breaks a prompt into the parts that are actually
+worth mutating: a list of instruction clauses, a list of few-shot examples,
+and the task line with its placeholders.
+
+```python
+import random
+
+from promptforge import (
+    FewShotExample,
+    PromptSpec,
+    crossover,
+    reorder_clauses,
+    reword_instruction,
+    swap_few_shot_example,
+)
+
+spec = PromptSpec(
+    instructions=("Please answer the question.", "You must be brief."),
+    task_template="Input: {text}\nOutput:",
+    examples=(
+        FewShotExample(input="2+2?", output="4"),
+        FewShotExample(input="3+3?", output="6"),
+    ),
+)
+
+rng = random.Random(0)  # mutators take an explicit Random for reproducible runs
+reordered = reorder_clauses(spec, rng)
+reworded = reword_instruction(spec, rng)  # "Please" -> "Kindly", etc.
+swapped = swap_few_shot_example(spec, rng, pool=[FewShotExample("5+5?", "10")])
+child = crossover(reordered, swapped, rng)  # one parent's instructions + the other's examples
+
+print(child.render(text="4+4?"))
+```
+
+Every mutator returns a new, independent `PromptSpec` and raises
+`MutationError` instead of silently returning an unchanged prompt when it
+cannot produce a real change (for example, reordering a single clause, or
+rewording a clause with no word in the synonym table). That failure mode
+matters for an optimizer: it needs to tell a real mutation apart from a
+no-op, not log a false "improvement" of 0.0.
+
 ## What this demonstrates
 
+- **Prompt engineering: automatic optimisation via mutation and
+  crossover.** `promptforge/mutation.py` implements the template-aware
+  mutators -- `reorder_clauses`, `swap_few_shot_example`,
+  `reword_instruction`, and `crossover` -- that a later milestone's
+  local-search optimizer will use to produce measurably better prompts
+  from a starting one.
+- **Prompt engineering: structured prompt representation.**
+  `promptforge/prompt_spec.py`'s `PromptSpec` splits a prompt into
+  instruction clauses, few-shot examples, and a task template, so a
+  mutator can edit one part (say, instruction order) without disturbing
+  the others, then render back down to a plain `PromptTemplate`.
 - **LLM evaluation: eval harnesses, metrics.** `promptforge/golden.py`
   defines the golden-set format (`GoldenSet`, `GoldenExample`), and
   `promptforge/harness.py`'s `EvalHarness.run` renders each example, calls
@@ -94,5 +152,5 @@ implementations.
 ## Status
 
 Built autonomously, milestone by milestone. Each milestone is only kept if
-its automated tests pass — this is milestone 1 of 5 (eval harness); prompt
-mutation, crossover, and the lineage log are not implemented yet.
+its automated tests pass — this is milestone 2 of 5 (mutation engine); the
+local-search optimizer and the lineage log are not implemented yet.
