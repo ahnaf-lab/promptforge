@@ -34,6 +34,13 @@ from promptforge.provider import (
     UnscriptedPromptError,
     echo_fallback,
 )
+from promptforge.report import (
+    OptimizationReport,
+    best_score_by_generation,
+    build_report,
+    render_optimization_curve_svg,
+    render_prompt_diff,
+)
 from promptforge.scoring import (
     ScoringFunction,
     contains,
@@ -74,6 +81,11 @@ __all__ = [
     "LLMProvider",
     "UnscriptedPromptError",
     "echo_fallback",
+    "OptimizationReport",
+    "best_score_by_generation",
+    "build_report",
+    "render_optimization_curve_svg",
+    "render_prompt_diff",
     "ScoringFunction",
     "contains",
     "exact_match",

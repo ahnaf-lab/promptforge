@@ -6,12 +6,11 @@ of instructions and few-shot examples) to produce a measurably better prompt,
 with a full lineage log of every candidate and its score. Built for
 engineers who need to prove a prompt improved, not just claim it did.
 
-This milestone adds **real provider adapters**: config-driven clients for
-OpenAI-compatible, Anthropic, and Ollama chat/completion endpoints, all
-behind the same `LLMProvider` interface the eval harness and optimizer
-from earlier milestones already use, so a run can switch from the
-deterministic fake to a real model with a config change, not a code
-change.
+This milestone adds **report output**: `promptforge.report` turns a
+finished optimizer run into an optimization-curve SVG (best score by
+generation) and a unified diff between the seed prompt and the best
+candidate the run found, so a reviewer can see *that* a run improved and
+*what specifically changed* without re-reading the raw lineage log.
 
 ## Install
 
@@ -217,6 +216,29 @@ body that doesn't match the shape the adapter expects) raises
 call surfaces as a loud error in an eval run rather than a silent zero
 score.
 
+### Generating a report
+
+`promptforge.report.build_report` turns a finished run's `LineageLog` into
+two artifacts: an SVG line chart of the best score seen after each
+generation, and a unified diff from the seed prompt (generation 0) to the
+best candidate the run found.
+
+```python
+from promptforge import build_report
+
+report = build_report(result.log)  # result is an OptimizationResult from optimize()
+
+print(report.diff_text)  # unified diff, seed -> best, or "" if nothing changed
+svg_path, diff_path = report.save("report")  # writes report/optimization_curve.svg
+                                               # and report/best_vs_seed.diff
+```
+
+Both artifacts are built from nothing but the standard library: the SVG is
+plain XML assembled with string formatting (`render_optimization_curve_svg`),
+and the diff is `difflib.unified_diff` over each prompt's rendered text
+(`render_prompt_diff`). Neither makes a network call or shells out, so a
+report can always be regenerated offline from a saved lineage log.
+
 ## What this demonstrates
 
 - **Prompt engineering: iterative local-search optimization.**
@@ -274,10 +296,16 @@ score.
   adapter builds -- model, headers, body -- without any live network
   call, keeping the "test against a deterministic double, never a live
   API" rule intact even for real-provider code.
+- **LLM evaluation: proving improvement, not asserting it.**
+  `promptforge/report.py`'s `build_report` renders a `LineageLog` into an
+  optimization-curve SVG (`render_optimization_curve_svg`, best score by
+  generation) and a unified diff from the seed prompt to the best
+  candidate (`render_prompt_diff`), so a run's claimed improvement is
+  something a reviewer can see and check line by line, not just a number
+  in a log.
 
 ## Status
 
 Built autonomously, milestone by milestone. Each milestone is only kept if
-its automated tests pass — this is milestone 4 of 5 (real provider
-adapters); an LLM-as-judge scorer and a CLI entry point are not
-implemented yet.
+its automated tests pass — this is milestone 5 of 5 (report output). An
+LLM-as-judge scorer and a CLI entry point are not implemented.
