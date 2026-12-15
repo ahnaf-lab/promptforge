@@ -6,11 +6,12 @@ of instructions and few-shot examples) to produce a measurably better prompt,
 with a full lineage log of every candidate and its score. Built for
 engineers who need to prove a prompt improved, not just claim it did.
 
-This milestone adds the **search loop**: a hill-climbing optimizer that
-drives the mutation engine from milestone 2 over a seed prompt, scoring
-every candidate with the eval harness from milestone 1, and keeping a full
-version-history log of every candidate it tried, its score, and the
-operator and parent(s) that produced it.
+This milestone adds **real provider adapters**: config-driven clients for
+OpenAI-compatible, Anthropic, and Ollama chat/completion endpoints, all
+behind the same `LLMProvider` interface the eval harness and optimizer
+from earlier milestones already use, so a run can switch from the
+deterministic fake to a real model with a config change, not a code
+change.
 
 ## Install
 
@@ -176,6 +177,46 @@ every candidate's id, generation, operator, parent ids, score, and rendered
 prompt text -- enough to answer "did this prompt actually get better, and
 through what series of edits" without re-running anything.
 
+### Connecting a real model
+
+`promptforge.adapters` implements `LLMProvider` for three kinds of real
+HTTP endpoint: an OpenAI-compatible chat-completions API, the Anthropic
+Messages API, and a local Ollama server. All three are built with
+`urllib` from the standard library -- no HTTP client dependency was added
+for this -- and every adapter accepts an injectable `transport` callable,
+which is how the test suite scripts responses without ever making a
+network call.
+
+The easiest way to pick one is `provider_from_config`, which takes a
+plain dict (for example, loaded from a JSON config file or assembled from
+CLI flags) and builds the matching adapter:
+
+```python
+from promptforge import provider_from_config
+
+provider = provider_from_config(
+    {
+        "type": "anthropic",       # or "openai" / "ollama"
+        "model": "<provider-specific model id>",
+        "api_key_env": "ANTHROPIC_API_KEY",  # name of an env var, never the key itself
+    }
+)
+
+text = provider.generate("Say hello in one word.")
+```
+
+`api_key_env` names an environment variable to read the key from at
+construction time; the key itself is never written into config, logs, or
+this repository. Each adapter can also be constructed directly --
+`OpenAICompatibleProvider(base_url=..., model=..., api_key=...)`,
+`AnthropicProvider(model=..., api_key=...)`,
+`OllamaProvider(model=..., base_url=...)` -- when a config dict is
+unnecessary overhead. A failed request (a non-2xx status, or a response
+body that doesn't match the shape the adapter expects) raises
+`ProviderRequestError` instead of returning a blank completion, so a bad
+call surfaces as a loud error in an eval run rather than a silent zero
+score.
+
 ## What this demonstrates
 
 - **Prompt engineering: iterative local-search optimization.**
@@ -218,9 +259,25 @@ through what series of edits" without re-running anything.
   `PromptTemplate` renders named variables into prompt text and fails loudly
   on a missing variable, the primitive that mutation/crossover and the
   search loop operate on.
+- **Prompt engineering: config-driven real model adapters.**
+  `promptforge/adapters.py` implements `LLMProvider` for an
+  OpenAI-compatible chat-completions API, the Anthropic Messages API, and
+  a local Ollama server, all over `urllib`; `provider_from_config` picks
+  and builds one from a plain config dict, so swapping models or vendors
+  is a configuration change rather than a code change, and every adapter
+  still honors the same `LLMProvider.generate` interface the eval harness
+  and optimizer already depend on.
+- **LLM evaluation: testable network boundaries.** Every adapter in
+  `promptforge/adapters.py` takes an injectable `transport` callable
+  instead of calling `urllib` directly, so `tests/test_adapters.py` can
+  script exact HTTP responses and assert on the exact request each
+  adapter builds -- model, headers, body -- without any live network
+  call, keeping the "test against a deterministic double, never a live
+  API" rule intact even for real-provider code.
 
 ## Status
 
 Built autonomously, milestone by milestone. Each milestone is only kept if
-its automated tests pass — this is milestone 3 of 5 (search loop); an
-LLM-as-judge scorer and a CLI entry point are not implemented yet.
+its automated tests pass — this is milestone 4 of 5 (real provider
+adapters); an LLM-as-judge scorer and a CLI entry point are not
+implemented yet.

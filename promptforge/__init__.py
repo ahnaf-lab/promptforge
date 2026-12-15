@@ -1,5 +1,17 @@
 """promptforge: prompt optimization with a provable eval harness."""
 
+from promptforge.adapters import (
+    AnthropicProvider,
+    HTTPJSONProvider,
+    HTTPRequest,
+    HTTPResponse,
+    OllamaProvider,
+    OpenAICompatibleProvider,
+    ProviderRequestError,
+    UnknownProviderError,
+    provider_from_config,
+    urllib_transport,
+)
 from promptforge.golden import GoldenExample, GoldenSet
 from promptforge.harness import EvalHarness, EvalReport, ExampleResult
 from promptforge.mutation import (
@@ -32,6 +44,16 @@ from promptforge.scoring import (
 from promptforge.template import MissingVariableError, PromptTemplate
 
 __all__ = [
+    "AnthropicProvider",
+    "HTTPJSONProvider",
+    "HTTPRequest",
+    "HTTPResponse",
+    "OllamaProvider",
+    "OpenAICompatibleProvider",
+    "ProviderRequestError",
+    "UnknownProviderError",
+    "provider_from_config",
+    "urllib_transport",
     "GoldenExample",
     "GoldenSet",
     "EvalHarness",
